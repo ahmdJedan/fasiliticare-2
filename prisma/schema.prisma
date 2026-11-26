@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id_user  Int      @id @default(autoincrement())
+  username String   @unique @db.VarChar(255)
+  password String   @db.VarChar(255)
+  role     String   @default("user") @db.VarChar(50)
+  anggota  Anggota?
+
+  @@map("users")
+}
+
+model Anggota {
+  id_anggota   Int     @id @default(autoincrement())
+  id_user      Int     @unique
+  nama_lengkap String  @db.VarChar(255)
+  nomor_kamar  String  @db.VarChar(20)
+  user         User    @relation(fields: [id_user], references: [id_user], onDelete: Cascade)
+  aduan        Aduan[]
+
+  @@map("anggota")
+}
+
+model Kategori {
+  id_kategori   Int     @id @default(autoincrement())
+  nama_kategori String  @db.VarChar(100)
+  aduan         Aduan[]
+
+  @@map("kategori")
+}
+
+model StatusPengerjaan {
+  id_status   Int     @id @default(autoincrement())
+  nama_status String  @db.VarChar(100)
+  aduan       Aduan[]
+
+  @@map("status_pengerjaan")
+}
+
+model Aduan {
+  id_aduan          Int              @id @default(autoincrement())
+  id_anggota        Int
+  id_kategori       Int
+  id_status         Int              @default(1)
+  deskripsi_masalah String           @db.Text
+  lampiran_foto     String?          @db.VarChar(255)
+  waktu_aduan       DateTime         @default(now()) @db.Timestamptz(6)
+
+  anggota  Anggota          @relation(fields: [id_anggota], references: [id_anggota], onDelete: Cascade)
+  kategori Kategori         @relation(fields: [id_kategori], references: [id_kategori], onDelete: Restrict)
+  status   StatusPengerjaan @relation(fields: [id_status], references: [id_status], onDelete: Restrict)
+
+  @@index([id_anggota], map: "idx_aduan_anggota")
+  @@index([id_status], map: "idx_aduan_status")
+  @@index([id_kategori], map: "idx_aduan_kategori")
+  @@map("aduan")
+}
